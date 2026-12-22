@@ -1,0 +1,35 @@
+:root { --green: #0f3d3a; --ink: #17302e; --soft: #55706d; --paper: #eef4f1; --card: #fff; --gold: #f3c14b; --red: #c8452f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.45 ui-serif, "Iowan Old Style", Charter, Georgia, serif; }
+.top { position: sticky; top: 0; z-index: 2; background: var(--green); color: #fff; padding: 12px 20px 20px; }
+header { display: flex; align-items: center; gap: 16px; max-width: 620px; margin: 0 auto; font-size: 15px; }
+.home { color: #b9d4cf; text-decoration: none; padding: 6px 0; }
+.home:hover { color: #fff; }
+h1 { margin: 0 auto; font-size: 17px; font-weight: 600; }
+#lives { letter-spacing: 3px; color: var(--gold); font-size: 15px; min-width: 60px; text-align: right; }
+.now { max-width: 620px; margin: 10px auto 0; text-align: center; min-height: 92px; display: grid; align-content: center; }
+.now h2 { margin: 0; font-size: clamp(23px, 5.6vw, 32px); line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.now p { margin: 6px 0 0; color: #b9d4cf; font-size: 15px; }
+.now .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+main { max-width: 620px; margin: 0 auto; padding: 18px 20px 48px; }
+.line { list-style: none; margin: 0; padding: 0; }
+.slot {
+  display: block; width: 100%; min-height: 44px; margin: 4px 0; font: inherit; font-size: 15px; color: var(--soft);
+  background: none; border: 2px dashed #b4c9c4; border-radius: 8px; cursor: pointer;
+}
+.slot:hover { background: #fff3d1; border-color: var(--gold); color: var(--ink); }
+.event { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: baseline; background: var(--card); border-radius: 8px; padding: 12px 16px; margin: 4px 0; }
+.event b { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.event span { display: block; }
+.event small { color: var(--soft); font-size: 14.5px; }
+.event.right b { color: #1d7f62; }
+.event.wrong b { color: var(--red); }
+.event.fresh { animation: drop .45s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
+button.main, button.quiet { font: inherit; font-size: 16px; font-weight: 600; border-radius: 8px; padding: 11px 20px; cursor: pointer; border: 0; }
+button.main { background: var(--gold); color: #2c2205; }
+button.quiet { background: rgba(255, 255, 255, .14); color: #fff; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.credit { color: var(--soft); font-size: 14.5px; text-align: center; margin-top: 26px; }
+.credit a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .event.fresh { animation: none; } }

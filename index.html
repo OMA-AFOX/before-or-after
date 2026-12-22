@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Before or After</title>
+    <meta name="description" content="A daily history puzzle. Put eight events in the right order." />
+    <meta name="theme-color" content="#0f3d3a" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="top">
+      <header>
+        <a class="home" href="../">← Experiments</a>
+        <h1>Before or After</h1>
+        <span id="lives" role="img"></span>
+      </header>
+      <section class="now" id="now" aria-live="polite"></section>
+    </div>
+    <main>
+      <ol class="line" id="line"></ol>
+      <p class="credit">Events from <a href="https://theeverythingtimeline.com/">The Everything Timeline</a>, where you can see all of history at once.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,8 +1,9 @@
 // Run with: node --test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ART } from './art.js';
 import { EVENTS } from './events.js';
-import { ROUND, dayNumber, fits, pick, rightSlot, yearText } from './game.js';
+import { ROUND, dayNumber, fits, pick, record, rightSlot, streakNow, yearText } from './game.js';
 
 test('the same day always gives the same puzzle, and days differ', () => {
   assert.deepEqual(pick(EVENTS, 5), pick(EVENTS, 5));
@@ -37,4 +38,15 @@ test('years and day numbers read correctly', () => {
 test('events are in order and unique', () => {
   assert.ok(EVENTS.every((e, i) => !i || EVENTS[i - 1].year <= e.year));
   assert.equal(new Set(EVENTS.map((e) => e.title)).size, EVENTS.length);
+});
+
+test('every event has a drawing', () => { for (const e of EVENTS) assert.ok(ART[e.art], e.title); });
+
+test('streaks grow daily, reset after a loss or a missed day, and never count a day twice', () => {
+  let s = record(null, 10, 8, true); s = record(s, 11, 6, true);
+  assert.deepEqual([s.played, s.streak, s.best, s.scores[8]], [2, 2, 2, 1]);
+  assert.deepEqual(record(s, 11, 8, true), s);
+  assert.equal(streakNow(s, 12), 2); assert.equal(streakNow(s, 13), 0);
+  assert.equal(record(s, 13, 8, true).streak, 1);
+  s = record(s, 12, 2, false); assert.deepEqual([s.streak, s.best, s.wins], [0, 2, 2]);
 });

@@ -38,3 +38,13 @@ export function rightSlot(line, event) {
 export function yearText({ year, approx }) {
   return `${approx ? 'c. ' : ''}${Math.abs(year)}${year < 0 ? ' BCE' : ''}`;
 }
+
+/** Adds a finished day to the player's record. A day counts towards the streak if it was finished with a chance left */
+export function record(stats, day, right, survived) {
+  const s = { played: 0, streak: 0, best: 0, last: 0, wins: 0, scores: Array(ROUND + 1).fill(0), ...stats };
+  if (s.last === day) return s;
+  const streak = survived ? (s.last === day - 1 ? s.streak : 0) + 1 : 0;
+  return { played: s.played + 1, wins: s.wins + (survived ? 1 : 0), streak, best: Math.max(s.best, streak), last: day, scores: s.scores.map((n, i) => n + (i === right ? 1 : 0)) };
+}
+/** The streak to show today: it's gone if a day was missed */
+export const streakNow = (s, day) => (s && s.last >= day - 1 ? s.streak : 0);

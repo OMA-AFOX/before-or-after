@@ -1,20 +1,21 @@
 # Before or After
 
-A daily history puzzle. Eight events, one line, three chances.
+A daily history puzzle told in stamps. Eight events, one line, three chances.
 
 **Try it:** https://oma-afox.github.io/arthur-fox-consulting/experiments/before-or-after/
 
 ## How it works
 
-Each event goes into a gap in the line. Get it wrong and it moves to the right place, but costs a chance. Everyone gets the same puzzle each day, and there are practice rounds with random events.
+Drag each stamp into the line, or tap a gap. Get it wrong and it moves to the right place, but costs a chance. A stamp has no colour until it is placed, because the colour gives away its century. Everyone gets the same puzzle each day, and there are practice rounds with random events. Your streak is kept in your browser.
 
 ## Files
 
-Plain HTML, CSS and JavaScript. There is nothing to install or build.
+HTML, CSS and JavaScript. There is nothing to install or build.
 
 - `events.js`: the events. They were picked by hand from [The Everything Timeline](https://theeverythingtimeline.com/), leaving out any whose order is in doubt.
-- `game.js`: the rules, with tests in `game.test.mjs`.
-- `main.js`: the page.
+- `art.js`: the drawings and the colours for each era. A new event needs the name of a drawing.
+- `game.js`: the rules and streaks, with tests in `game.test.mjs`.
+- `main.js`: the page and dragging.
 
 ## Run it
 
@@ -29,8 +30,8 @@ This repo has no website of its own. [arthur-fox-consulting](https://github.com/
 
 ## Next
 
-This is a first version. Ideas for making it better:
+Ideas for making it better:
 
 - More events, so days repeat less
 - Links from each event to its place on the timeline
-- Streaks
+- Themed weeks, such as science or empires

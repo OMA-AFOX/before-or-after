@@ -2,7 +2,7 @@
 
 A daily history puzzle told in stamps. Eight events, one line, three chances.
 
-**Try it:** https://oma-afox.github.io/arthur-fox-consulting/experiments/before-or-after/
+**Try it:** https://afox.im/experiments/before-or-after/
 
 ## How it works
 

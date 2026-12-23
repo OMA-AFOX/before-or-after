@@ -16,6 +16,7 @@ HTML, CSS and JavaScript. There is nothing to install or build.
 - `art.js`: the drawings and the colours for each era. A new event needs the name of a drawing.
 - `game.js`: the rules and streaks, with tests in `game.test.mjs`.
 - `main.js`: the page and dragging.
+- `music.js` plays `tune.mp3`, made with the program behind [Tailwind](https://github.com/OMA-AFOX/tailwind)'s soundtrack (`soundtrack/games.py` there).
 
 ## Run it
 

@@ -2,6 +2,7 @@ import { stamp } from './art.js';
 import { EVENTS } from './events.js';
 import { LIVES, ROUND, dayNumber, fits, pick, record, rightSlot, streakNow, yearText } from './game.js';
 import { arcade } from './scores.js';
+import * as sound from './sound.js';
 
 const board = arcade('before-or-after');
 
@@ -37,6 +38,7 @@ function guess(slot, from) {
   const before = new Map([...$('line').querySelectorAll('.event')].map((n) => [n.dataset.title, n.getBoundingClientRect()]));
   const hand = from ?? $('hand').querySelector('.stamp')?.getBoundingClientRect(), placed = place(slot);
   if (!placed) return;
+  if (placed.mark === 'right') sound.right(score() - 1); else sound.wrong(); if (done()) sound.end(s.lives > 0);
   if (s.daily) { store(KEY, { day: today, moves: s.moves }); if (done()) store(STATS, record(store(STATS), today, score(), s.lives > 0)); }
   draw();
   const node = [...$('line').children].find((n) => n.dataset.title === placed.title);
@@ -133,6 +135,10 @@ function drag(card) {
   });
   card.addEventListener('pointerup', () => stop(true)); card.addEventListener('pointercancel', () => stop(false));
 }
+
+const label = () => { $('sound').textContent = sound.isMuted() ? 'Sound off' : 'Sound on'; }; label();
+$('sound').addEventListener('click', () => { sound.mute(!sound.isMuted()); label(); });
+for (const e of ['pointerup', 'keydown']) addEventListener(e, sound.wake, { once: true }); // browsers only allow sound after a tap or a key
 
 const saved = store(KEY);
 begin(true, saved?.day === today && Array.isArray(saved.moves) ? saved.moves : []);

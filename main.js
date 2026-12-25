@@ -1,6 +1,7 @@
 import { stamp } from './art.js';
 import { EVENTS } from './events.js';
 import { LIVES, ROUND, dayNumber, fits, pick, record, rightSlot, streakNow, yearText } from './game.js';
+import { pausing } from './pause.js';
 import { arcade } from './scores.js';
 import * as sound from './sound.js';
 
@@ -136,6 +137,7 @@ function drag(card) {
   card.addEventListener('pointerup', () => stop(true)); card.addEventListener('pointercancel', () => stop(false));
 }
 
+pausing({ can: () => Boolean(s) && !done(), auto: false });
 const label = () => { $('sound').textContent = sound.isMuted() ? 'Sound off' : 'Sound on'; }; label();
 $('sound').addEventListener('click', () => { sound.mute(!sound.isMuted()); label(); });
 for (const e of ['pointerup', 'keydown']) addEventListener(e, sound.wake, { once: true }); // browsers only allow sound after a tap or a key

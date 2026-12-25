@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Before or After cover</title>
+<!-- The picture on the Experiments page, made with the game's own fox and stamps. Open it at 1200 by 800 and take a screenshot. -->
+<link rel="stylesheet" href="../style.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 800px; overflow: hidden; } body { display: block; position: relative; background: #17656b; }
+  .sky { position: absolute; inset: 0; background: repeating-conic-gradient(from 3deg at 50% 78%, #15636a 0 7.5deg, #1c757b 7.5deg 15deg); }
+  .desk2 { position: absolute; left: -40px; right: -40px; bottom: -30px; height: 176px; background: #8a4b2d; border-top: 18px solid #a9623c; }
+  .rope { position: absolute; left: 0; top: 0; } .s { position: absolute; width: 350px; } .s .stamp { padding: 12px; filter: drop-shadow(0 10px 12px #04202488); }
+  .s b { position: absolute; left: 50%; bottom: -34px; transform: translateX(-50%); font: 800 50px/1 Poppins, 'Nunito Sans', system-ui, sans-serif; letter-spacing: -.03em; background: #0a2c30; color: #fff; border-radius: 12px; padding: 12px 22px 13px; white-space: nowrap; }
+  .fox { position: absolute; left: 398px; bottom: 96px; width: 404px; margin: 0; } .fox * { animation: none !important; } .paw { display: none; }
+  .hold { position: absolute; left: 462px; top: 556px; width: 270px; transform: rotate(-4deg); } .hold .stamp { padding: 10px; filter: drop-shadow(0 12px 14px #3a180a88); }
+  .hold b { position: absolute; right: -44px; top: -46px; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%; background: #e2483d; color: #fff; font: 800 78px/1 Poppins, system-ui, sans-serif; transform: rotate(10deg); box-shadow: 0 8px 14px #3a180a66; }
+  .peg { position: absolute; width: 20px; height: 66px; border-radius: 6px; background: linear-gradient(90deg, #e9b872, #c98f4a); box-shadow: 0 3px 6px #0004; }
+</style>
+<div class="sky"></div>
+<svg class="rope" width="1200" height="800" fill="none"><path d="M-10 96Q600 210 1210 96" stroke="#f2c14e" stroke-width="9"/></svg>
+<div id="stage"></div>
+<script type="module">
+  import { stamp } from '../art.js'; import { postmaster } from '../fox.js';
+  const stage = document.getElementById('stage'), box = (cls, css, ...kids) => { const d = document.createElement('div'); d.className = cls; d.style.cssText = css; d.append(...kids); stage.append(d); return d; }, year = (t) => { const b = document.createElement('b'); b.textContent = t; return b; };
+  box('s', 'left:34px;top:128px;transform:rotate(-5deg)', stamp({ art: 'pyramid', year: -2560 }, true), year('2560 BCE'));
+  box('s', 'right:34px;top:128px;transform:rotate(5deg)', stamp({ art: 'moon', year: 1969 }, true), year('1969'));
+  stage.append(postmaster('calm')); const desk = document.createElement('div'); desk.className = 'desk2'; stage.append(desk);
+  box('hold', '', stamp({ art: 'ship', year: 1912 }, false), year('?'));
+  for (const [x, y, a] of [[118, 98, -7], [300, 112, -3], [880, 112, 3], [1062, 98, 7]]) box('peg', `left:${x}px;top:${y}px;transform:rotate(${a}deg)`); document.title = 'ready';
+</script>

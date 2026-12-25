@@ -24,6 +24,29 @@ export function pick(events, seed, count = ROUND + 1) {
   return pool.slice(0, count);
 }
 
+// How many of the nine come from each part of history, so no day is all kings or all pop songs
+const HANDS = [[-Infinity, 1500, 2], [1500, 1900, 3], [1900, Infinity, 4]];
+/** Two events sit badly together if their order could be argued about, and they look dull together if they share a drawing */
+const clash = (a, b) => ((a.approx || b.approx) && Math.abs(a.year - b.year) <= (a.year < 0 ? 20 : 10) ? 2 : a.art === b.art ? 1 : 0);
+
+/** A day's events. It works through the whole list like a pack of cards, so nothing comes back until its part of the pack is used up.
+ * The three parts are different lengths, so the same nine don't meet again for centuries */
+export function deal(events, day) {
+  const hand = [];
+  for (const [from, to, n] of HANDS) {
+    const all = events.filter((e) => e.year >= from && e.year < to), days = Math.floor(all.length / n), pack = pick(all, n, all.length), at = (day % days) * n;
+    for (let i = 0; i < at + n; i++) for (const bad of [0, 1]) { // swap a card further down if it clashes with one already in its hand
+      const mine = pack.slice(i - (i % n), i), worst = (e) => Math.max(0, ...mine.map((m) => clash(m, e))); if (worst(pack[i]) <= bad) break;
+      const j = pack.findIndex((e, k) => k > i && worst(e) <= bad); if (j > 0) { [pack[i], pack[j]] = [pack[j], pack[i]]; break; }
+    }
+    hand.push(...pack.slice(at, at + n));
+  }
+  return pick(hand, day, hand.length);
+}
+
+/** The puzzle for a day. The game began with a shorter list, and the days it had already set stay as they were */
+export const puzzle = (early, events, day) => (day < 360 ? pick(early, day) : deal(events, day));
+
 /** Is putting `event` at `slot` right, given a line already in order? */
 export function fits(line, event, slot) {
   const before = line[slot - 1], after = line[slot];

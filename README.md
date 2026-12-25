@@ -12,9 +12,10 @@ Drag each stamp into the line, or tap a gap. Get it wrong and it moves to the ri
 
 HTML, CSS and JavaScript. There is nothing to install or build.
 
-- `events.js`: the events. They were picked by hand from [The Everything Timeline](https://theeverythingtimeline.com/), leaving out any whose order is in doubt.
+- `events.js`: more than 500 events. The first 70 came from [The Everything Timeline](https://theeverythingtimeline.com/). None has a date whose order is in doubt.
+- `fox.js`: the postmaster.
 - `art.js`: the drawings and the colours for each era. A new event needs the name of a drawing.
-- `game.js`: the rules and streaks, with tests in `game.test.mjs`.
+- `game.js`: the rules, how each day's events are dealt, and streaks, with tests in `game.test.mjs`.
 - `main.js`: the page and dragging.
 - `music.js` plays `tune.mp3`, made with the program behind [Tailwind](https://github.com/OMA-AFOX/tailwind)'s soundtrack (`soundtrack/games.py` there).
 
@@ -33,6 +34,5 @@ This repo has no website of its own. [arthur-fox-consulting](https://github.com/
 
 Ideas for making it better:
 
-- More events, so days repeat less
 - Links from each event to its place on the timeline
 - Themed weeks, such as science or empires

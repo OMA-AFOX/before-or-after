@@ -1,6 +1,7 @@
 import { stamp } from './art.js';
-import { EVENTS } from './events.js';
-import { LIVES, ROUND, dayNumber, fits, pick, record, rightSlot, streakNow, yearText } from './game.js';
+import { EARLY, EVENTS } from './events.js';
+import { LIVES, ROUND, dayNumber, deal, fits, puzzle, record, rightSlot, streakNow, yearText } from './game.js';
+import { postmaster, verdict } from './fox.js';
 import { pausing } from './pause.js';
 import { arcade } from './scores.js';
 import * as sound from './sound.js';
@@ -20,7 +21,7 @@ const score = () => s.results.filter(Boolean).length;
 
 function begin(daily, moves = []) {
   board.show();
-  const [first, ...queue] = pick(EVENTS, daily ? today : 1e5 + Math.floor(Math.random() * 1e6));
+  const [first, ...queue] = daily ? puzzle(EARLY, EVENTS, today) : deal(EVENTS, 1e5 + Math.floor(Math.random() * 1e6));
   s = { daily, line: [{ ...first, mark: 'given' }], queue, results: [], moves: [], lives: LIVES, says: null };
   for (const slot of moves) place(slot); // pick up today's puzzle where it was left
   s.says = null; draw();
@@ -71,6 +72,10 @@ function gap(i) {
   const li = el('li', 'gap', b); li.dataset.slot = i; return li;
 }
 
+/** The postmaster with a speech bubble */
+const speak = (mood, bubble) => el('div', 'desk', postmaster(mood), bubble);
+const mood = () => (s.says?.mark === 'right' ? 'happy' : s.says?.mark === 'wrong' ? 'oops' : 'calm');
+
 function told() { // what happened with the last stamp, or the one you tapped
   const e = s.says; if (!e) return null;
   return el('p', `told ${e.mark}`, el('b', '', `${e.mark === 'wrong' ? 'Not quite. ' : e.mark === 'right' && s.line.length > 1 ? 'Yes. ' : ''}${yearText(e)}.`), ` ${e.fact}`);
@@ -84,10 +89,10 @@ function draw(keep) {
   if (!done()) line.push(gap(s.line.length));
   $('line').replaceChildren(...line); if (keep) $('rail').scrollLeft = left;
 
-  if (done()) return ending();
+  if (done()) { if (!('last' in s)) s.last = s.says; return ending(); }
   const e = s.queue[0], card = el('div', 'card', stamp(e, false), el('h2', '', e.title));
   drag(card);
-  $('hand').replaceChildren(told() ?? el('p', 'told', 'When did this happen? Drag it into the line, or tap a gap.'), card, el('p', 'left', s.queue.length === 1 ? 'The last one' : `${s.queue.length} to place`));
+  $('hand').replaceChildren(speak(mood(), told() ?? el('p', 'told', 'When did this happen? Drag it into the line, or tap a gap.')), card, el('p', 'left', s.queue.length === 1 ? 'The last one' : `${s.queue.length} to place`));
 }
 
 function ending() {
@@ -95,7 +100,7 @@ function ending() {
   const right = score(), stats = store(STATS), row = el('div', 'row');
   if (s.daily) row.append(button('Copy result', 'main', share));
   row.append(button('Play a practice round', s.daily ? 'quiet' : 'main', () => { begin(false); scrollTo(0, 0); }));
-  const kids = [told(), el('h2', 'big', s.lives ? `${right} of ${ROUND} in the right place` : `Out of chances after ${s.results.length}`),
+  const kids = [speak(!s.lives ? 'sad' : 'happy', s.says && s.says !== s.last ? told() : el('p', 'told', verdict(right, ROUND, s.lives > 0, today + s.moves.length))), el('h2', 'big', s.lives ? `${right} of ${ROUND} in the right place` : `Out of chances after ${s.results.length}`),
     el('p', '', `${right === ROUND ? 'A perfect line. ' : ''}${s.daily ? 'A new puzzle arrives at midnight. ' : ''}Tap any stamp to read about it.`), row];
   if (s.daily && stats) {
     const top = Math.max(1, ...stats.scores), n = streakNow(stats, today);

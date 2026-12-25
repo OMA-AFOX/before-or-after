@@ -23,6 +23,5 @@ export function postmaster(mood) {
   return box;
 }
 const pickOne = (list, n) => list[n % list.length];
-/** What she says when a day is over */
-export const verdict = (right, round, alive, n) => right === round ? pickOne(['First class! Not a stamp out of place.', 'Perfect. I’m putting this one in a frame.'], n)
-  : !alive ? pickOne(['Oh dear. I’ll sort the rest myself.', 'That’s the sorting office closed for today.'], n) : right === round - 1 ? 'So close. One little stamp.' : pickOne(['All delivered. More or less on time.', 'Not bad at all. The post must get through.'], n);
+/** What she says when a round is over */
+export const verdict = (right, round, n) => pickOne(right === round ? ['First class! Not a stamp out of place.', 'Perfect. I’m putting this one in a frame.'] : right === round - 1 ? ['So close. One little stamp.'] : ['All delivered. More or less on time.', 'Not bad at all. The post must get through.'], n);

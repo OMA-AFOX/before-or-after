@@ -2,7 +2,7 @@
 export const ROUND = 8; // events to place, after the first one is given
 export const LIVES = 3;
 
-/** Small seeded random number generator, so everyone gets the same puzzle each day */
+/** Small seeded random number generator, so a game can be dealt again exactly */
 export function seeded(seed) {
   let a = seed >>> 0;
   return () => {
@@ -13,39 +13,50 @@ export function seeded(seed) {
   };
 }
 
-/** Days since 1 January 2026, in the player's own time zone */
-export function dayNumber(date) {
-  return Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1;
-}
-
 export function pick(events, seed, count = ROUND + 1) {
   const rand = seeded(seed * 7919 + 17), pool = [...events];
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   return pool.slice(0, count);
 }
 
-// How many of the nine come from each part of history, so no day is all kings or all pop songs
-const HANDS = [[-Infinity, 1500, 2], [1500, 1900, 3], [1900, Infinity, 4]];
+// How many of the nine come from each part of history. Later rounds lean towards recent times, where the years sit closer together
+const PARTS = [[-Infinity, 1500], [1500, 1900], [1900, Infinity]], mix = (round) => (round < 3 ? [2, 3, 4] : round < 5 ? [1, 3, 5] : [1, 2, 6]);
 /** Two events sit badly together if their order could be argued about, and they look dull together if they share a drawing */
 const clash = (a, b) => ((a.approx || b.approx) && Math.abs(a.year - b.year) <= (a.year < 0 ? 20 : 10) ? 2 : a.art === b.art ? 1 : 0);
 
-/** A day's events. It works through the whole list like a pack of cards, so nothing comes back until its part of the pack is used up.
- * The three parts are different lengths, so the same nine don't meet again for centuries */
-export function deal(events, day) {
-  const hand = [];
-  for (const [from, to, n] of HANDS) {
-    const all = events.filter((e) => e.year >= from && e.year < to), days = Math.floor(all.length / n), pack = pick(all, n, all.length), at = (day % days) * n;
-    for (let i = 0; i < at + n; i++) for (const bad of [0, 1]) { // swap a card further down if it clashes with one already in its hand
-      const mine = pack.slice(i - (i % n), i), worst = (e) => Math.max(0, ...mine.map((m) => clash(m, e))); if (worst(pack[i]) <= bad) break;
-      const j = pack.findIndex((e, k) => k > i && worst(e) <= bad); if (j > 0) { [pack[i], pack[j]] = [pack[j], pack[i]]; break; }
-    }
-    hand.push(...pack.slice(at, at + n));
+/** One whole game: round after round until the chances run out. The same seed always deals the same stamps, so the scoreboard can play a game again.
+ * Nothing comes back until its part of the pack is used up, which takes dozens of rounds. */
+export function game(events, seed) {
+  const packs = PARTS.map(() => []), fresh = (i, n) => pick(events.filter((e) => e.year >= PARTS[i][0] && e.year < PARTS[i][1]), seed + i + n * 7, events.length), shuffles = [0, 0, 0];
+  const s = { round: 0, score: 0, lives: LIVES, line: [], queue: [], results: [] };
+  s.over = () => s.lives < 1; s.finished = () => !s.queue.length; // out of chances, and through with this round
+  /** Whether this round has earned a chance back: any round will do for the first three, and only a perfect one after that */
+  s.earned = () => s.finished() && s.round > 0 && s.lives > 0 && s.lives < LIVES && (s.round <= 3 || s.results.every(Boolean));
+  function deal() {
+    const hand = [];
+    mix(s.round).forEach((n, i) => {
+      if (packs[i].length < n) packs[i] = fresh(i, shuffles[i]++);
+      for (let k = 0; k < n; k++) { const worst = (e) => Math.max(0, ...hand.map((h) => clash(h, e))); let at = -1; for (const bad of [0, 1, 2]) if (at < 0) at = packs[i].findIndex((e) => worst(e) <= bad); hand.push(...packs[i].splice(at, 1)); }
+    });
+    return pick(hand, seed + s.round, hand.length);
   }
-  return pick(hand, day, hand.length);
+  /** Starts the next round, with a chance back if one was earned */
+  s.next = () => { if (s.earned()) s.lives++; s.round++; const [first, ...queue] = deal(); Object.assign(s, { line: [{ ...first, mark: 'given' }], queue, results: [] }); };
+  /** Puts the next event at a gap. It goes to its right place either way */
+  s.place = (slot) => {
+    if (s.over() || s.finished() || !Number.isInteger(slot) || slot < 0 || slot > s.line.length) return null;
+    const event = s.queue.shift(), ok = fits(s.line, event, slot), placed = { ...event, mark: ok ? 'right' : 'wrong' };
+    s.line.splice(ok ? slot : rightSlot(s.line, event), 0, placed); s.results.push(ok); if (ok) s.score++; else s.lives--; return placed;
+  };
+  s.next(); return s;
 }
 
-/** The puzzle for a day. The game began with a shorter list, and the days it had already set stay as they were */
-export const puzzle = (early, events, day) => (day < 360 ? pick(early, day) : deal(events, day));
+/** Plays a game again from its list of gaps. Gives the score, or -1 if it couldn't have happened or isn't over */
+export function play(events, seed, moves) {
+  const s = game(events, seed);
+  for (const slot of moves) { if (s.finished() && !s.over()) s.next(); if (!s.place(slot)) return -1; }
+  return s.over() ? s.score : -1;
+}
 
 /** Is putting `event` at `slot` right, given a line already in order? */
 export function fits(line, event, slot) {
@@ -61,13 +72,3 @@ export function rightSlot(line, event) {
 export function yearText({ year, approx }) {
   return `${approx ? 'c. ' : ''}${Math.abs(year)}${year < 0 ? ' BCE' : ''}`;
 }
-
-/** Adds a finished day to the player's record. A day counts towards the streak if it was finished with a chance left */
-export function record(stats, day, right, survived) {
-  const s = { played: 0, streak: 0, best: 0, last: 0, wins: 0, scores: Array(ROUND + 1).fill(0), ...stats };
-  if (s.last === day) return s;
-  const streak = survived ? (s.last === day - 1 ? s.streak : 0) + 1 : 0;
-  return { played: s.played + 1, wins: s.wins + (survived ? 1 : 0), streak, best: Math.max(s.best, streak), last: day, scores: s.scores.map((n, i) => n + (i === right ? 1 : 0)) };
-}
-/** The streak to show today: it's gone if a day was missed */
-export const streakNow = (s, day) => (s && s.last >= day - 1 ? s.streak : 0);

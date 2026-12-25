@@ -28,7 +28,7 @@ function flush() {
 
 /** `boards` is for a game with several: a list of [id, name], where the lowest number of sixtieths of a second wins. `own` means the game has its own button. */
 export function arcade(game, { boards = null, own = false } = {}) {
-  const daily = game === 'before-or-after', live = HOME.startsWith('http');
+  const live = HOME.startsWith('http');
   let seed = 0, run = null, tab = 0;
   const quiet = { begin: () => (seed = crypto.getRandomValues(new Uint32Array(1))[0]), hide() {}, show() {}, end() {}, open() {}, live: false }, clock = (n) => (n < 3600 ? `${(n / 60).toFixed(2)}s` : `${Math.floor(n / 3600)}:${((n % 3600) / 60).toFixed(2).padStart(5, '0')}`), say = (n) => (boards ? clock(n) : n.toLocaleString('en-GB'));
   let which = boards ? boards[0][0] : game;
@@ -46,20 +46,19 @@ export function arcade(game, { boards = null, own = false } = {}) {
     ol { list-style: none; margin: 0; padding: 0; } li { display: grid; grid-template-columns: 34px 1fr auto; padding: 9px 8px; border-bottom: 1px solid #e8ebf3; font-variant-numeric: tabular-nums; } li span { color: #6a7086; } li b { letter-spacing: .08em; } .me { background: #e4f0ff; border-radius: 6px; } #msg { margin: 10px 0 0; color: #474d63; }
   </style><button id="open">Scores</button><dialog aria-labelledby="t"><header><h2 id="t">${boards ? 'Best times' : 'High scores'}</h2><button id="close" aria-label="Close">×</button></header>${boards ? '<select aria-label="Which board"></select>' : ''}
   <form hidden><p id="mine"></p><div><input aria-label="Your three initials" required pattern="[A-Za-z]{3}" maxlength="3" autocomplete="off" placeholder="ABC"><button id="send">Post it</button></div><small>${boards ? 'Your initials and time will be public.' : 'Your initials and score will be public.'}</small></form>
-  <nav><button id="a">${daily ? 'Today' : 'All time'}</button><button id="b">${daily ? 'Longest streaks' : 'This week'}</button></nav><ol></ol><p id="msg" role="status"></p></dialog>`;
+  <nav><button id="a">All time</button><button id="b">This week</button></nav><ol></ol><p id="msg" role="status"></p></dialog>`;
   const q = (s) => root.querySelector(s), btn = q('#open'), dialog = q('dialog'), form = q('form'), msg = q('#msg'); q('input').value = load('arcade-initials', ''); if (own) btn.style.display = 'none'; if (boards) { q('select').append(...boards.map(([v, n]) => new Option(n, v))); q('select').onchange = (e) => { which = e.target.value; show(); }; }
-  const offer = () => { form.hidden = !run; btn.classList.toggle('new', Boolean(run)); btn.textContent = run ? `Post your score: ${run.points}` : 'Scores'; if (run) q('#mine').textContent = boards ? `Your time on ${boards.find((b) => b[0] === run.game)[1].slice(3)}: ${clock(run.points)}` : `You scored ${run.points}`; };
+  const offer = () => { form.hidden = !run; btn.classList.toggle('new', Boolean(run)); btn.textContent = run ? `Post your score: ${run.points}` : 'Scores'; if (run) q('#mine').textContent = boards ? `Your time on ${boards.find((b) => b[0] === run.game)[1].replace(/^[\d.-]+ /, '')}: ${clock(run.points)}` : `You scored ${run.points}`; };
 
   let version = 0;
   async function show(done = '') {
-    const v = ++version, day = run?.day ?? today(); q('#a').setAttribute('aria-pressed', tab === 0); q('#b').setAttribute('aria-pressed', tab === 1); msg.textContent = done || 'Loading…'; q('ol').replaceChildren();
+    const v = ++version; q('#a').setAttribute('aria-pressed', tab === 0); q('#b').setAttribute('aria-pressed', tab === 1); msg.textContent = done || 'Loading…'; q('ol').replaceChildren();
     try {
-      const { top } = await call(`/scores/${which}?${new URLSearchParams(daily ? (tab ? { by: 'streak', day } : { by: 'day', day }) : { by: tab ? 'week' : 'all' })}`), mine = await tag(); if (v !== version) return;
-      q('ol').replaceChildren(...top.map((x, i) => { const li = document.createElement('li'), n = document.createElement('span'), who = document.createElement('b'), p = document.createElement('span'); n.textContent = top.findIndex((y) => y.points === x.points) + 1; who.textContent = x.initials; p.textContent = tab && daily ? `${x.points} ${x.points === 1 ? 'day' : 'days'}` : say(x.points); if (mine && x.tag === mine) { li.className = 'me'; who.textContent += ' (you)'; } li.append(n, who, p); return li; }));
-      msg.textContent = done || (top.length ? '' : which !== boards?.at(-1)[0] ? `No ${boards ? 'times' : 'scores'} yet. Yours could be the first.` : 'Nobody has posted a time for all eight levels yet.');
+      const { top } = await call(`/scores/${which}?${new URLSearchParams({ by: tab ? 'week' : 'all' })}`), mine = await tag(); if (v !== version) return;
+      q('ol').replaceChildren(...top.map((x, i) => { const li = document.createElement('li'), n = document.createElement('span'), who = document.createElement('b'), p = document.createElement('span'); n.textContent = top.findIndex((y) => y.points === x.points) + 1; who.textContent = x.initials; p.textContent = say(x.points); if (mine && x.tag === mine) { li.className = 'me'; who.textContent += ' (you)'; } li.append(n, who, p); return li; }));
+      msg.textContent = done || (top.length ? '' : !/^tailwind(-world-\d)?$/.test(which) ? `No ${boards ? 'times' : 'scores'} yet. Yours could be the first.` : 'Nobody has posted a time for all eight levels yet.');
     } catch { if (v === version) msg.textContent = done || 'The scoreboard can’t be reached right now. The game still works.'; }
   }
-  function today() { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 1; }
 
   btn.onclick = () => { if (run && boards) q('select').value = which = run.game; dialog.showModal(); show(); }; q('#close').onclick = () => dialog.close(); dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
   q('#a').onclick = () => { tab = 0; show(); }; q('#b').onclick = () => { tab = 1; show(); };
@@ -67,7 +66,6 @@ export function arcade(game, { boards = null, own = false } = {}) {
   form.onsubmit = async (e) => {
     e.preventDefault(); const initials = q('input').value.toUpperCase(), post = { ...run, initials, key: me() }; save('arcade-initials', initials); q('#send').disabled = true;
     save('arcade-waiting', [...load('arcade-waiting', []), post].slice(-20)); let done;
-    if (daily) save('arcade-day', run.day);
     try { const r = await call(`/scores/${post.game}`, post); save('arcade-waiting', load('arcade-waiting', []).filter((x) => x.id !== post.id)); done = r.ok ? 'Posted.' : r.error; } catch { done = NEXT; }
     if (boards) q('select').value = which = post.game; run = null; offer(); q('#send').disabled = false; show(done);
   };
@@ -79,8 +77,8 @@ export function arcade(game, { boards = null, own = false } = {}) {
     show() { btn.hidden = false; run = null; offer(); },
     live: true,
     open(board) { if (boards) q('select').value = which = board ?? run?.game ?? which; dialog.showModal(); show(); },
-    end(points, moves, day, board = game) {
-      btn.hidden = false; run = points > 0 && !(daily && load('arcade-day') === day) ? { id: crypto.randomUUID(), game: board, seed, moves: structuredClone(moves), points, ...(daily ? { day } : {}) } : null; offer();
+    end(points, moves, _, board = game) {
+      btn.hidden = false; run = points > 0 ? { id: crypto.randomUUID(), game: board, seed, moves: structuredClone(moves), points } : null; offer();
     },
   };
 }

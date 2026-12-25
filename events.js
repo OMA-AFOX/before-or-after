@@ -1,10 +1,9 @@
 // [year, drawing in art.js, title, what to say once it is placed]. Negative years are BCE.
-// Events whose order isn't in doubt. The first list is what the game started with. It still sets the puzzles up to day 359, so
-// those stay the same. From day 360 every puzzle is dealt from both lists together.
+// Only events whose order isn't in doubt. They can go in any order here.
 // `about` marks years that are estimates, so the card shows "c.".
 const about = true;
 
-const FIRST = [
+const LIST = [
   [-3300, 'tablet', 'The Sumerians start writing', 'Wedge-shaped marks pressed into clay.', about],
   [-3100, 'crown', 'Egypt is united under one pharaoh', 'Upper and Lower Egypt become one kingdom.', about],
   [-2560, 'pyramid', 'The Great Pyramid of Giza is finished', 'Built for the pharaoh Khufu.', about],
@@ -75,9 +74,6 @@ const FIRST = [
   [2015, 'ripples', 'Gravitational waves are detected', 'From two black holes colliding.'],
   [2021, 'mirror', 'The James Webb telescope launches', 'On Christmas Day.'],
   [2022, 'chat', 'ChatGPT is released', 'At the end of November.'],
-];
-
-const MORE = [
   [-9500, 'stones', 'People raise the stones of Göbekli Tepe', 'A temple in Turkey, built before farming took hold.', about],
   [-2000, 'mammoth', 'The last mammoths die out', 'A small herd held on, on an island off Siberia.', about],
   [-1332, 'pyramid', 'Tutankhamun becomes pharaoh', 'He was about nine years old.', about],
@@ -532,5 +528,4 @@ const MORE = [
   [2025, 'churches', 'Leo XIV becomes the first American pope', 'He was born in Chicago.'],
 ];
 
-const read = (list) => list.map(([year, art, title, fact, approx]) => ({ year, art, title, fact, approx: Boolean(approx) }));
-export const EARLY = read(FIRST), EVENTS = read([...FIRST, ...MORE]).sort((a, b) => a.year - b.year);
+export const EVENTS = LIST.map(([year, art, title, fact, approx]) => ({ year, art, title, fact, approx: Boolean(approx) })).sort((a, b) => a.year - b.year);

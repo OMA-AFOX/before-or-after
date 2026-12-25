@@ -1,6 +1,6 @@
 import { stamp } from './art.js';
-import { EARLY, EVENTS } from './events.js';
-import { LIVES, ROUND, dayNumber, deal, fits, puzzle, record, rightSlot, streakNow, yearText } from './game.js';
+import { EVENTS } from './events.js';
+import { LIVES, ROUND, game, yearText } from './game.js';
 import { postmaster, verdict } from './fox.js';
 import { pausing } from './pause.js';
 import { arcade } from './scores.js';
@@ -11,37 +11,27 @@ const board = arcade('before-or-after');
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, ...kids) => { const n = document.createElement(tag); if (className) n.className = className; n.append(...kids.filter((k) => k != null)); return n; };
 const button = (label, className, onClick) => { const b = el('button', className, label); b.type = 'button'; b.addEventListener('click', onClick); return b; };
-const today = dayNumber(new Date()), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const store = (key, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(key)); localStorage.setItem(key, JSON.stringify(v)); } catch { return null; } };
-const KEY = 'before-or-after', STATS = 'before-or-after-stats';
+const BEST = 'before-or-after-best', SEEN = 'before-or-after-seen';
 
-let s;
-const done = () => !s.lives || !s.queue.length;
-const score = () => s.results.filter(Boolean).length;
+let s, says = null, last = null, moves = [], best = Number(store(BEST)) || 0;
+const done = () => s.over() || s.finished(), right = () => s.results.filter(Boolean).length;
+const centre = () => { const l = document.querySelector('.latest, .event'), rail = $('rail'); rail.scrollLeft = l.offsetLeft + l.offsetWidth / 2 - rail.clientWidth / 2; };
 
-function begin(daily, moves = []) {
-  board.show();
-  const [first, ...queue] = daily ? puzzle(EARLY, EVENTS, today) : deal(EVENTS, 1e5 + Math.floor(Math.random() * 1e6));
-  s = { daily, line: [{ ...first, mark: 'given' }], queue, results: [], moves: [], lives: LIVES, says: null };
-  for (const slot of moves) place(slot); // pick up today's puzzle where it was left
-  s.says = null; draw();
+/** A new game. Of a few deals, it takes the one with the fewest stamps you've met lately */
+function begin() {
+  const old = new Set(store(SEEN) ?? []); let seed, fewest = 1e9;
+  for (let i = 0; i < 24 && fewest; i++) { const n = board.begin(), g = game(EVENTS, n), met = [...g.line, ...g.queue].filter((e) => old.has(e.title)).length; if (met <= Math.min(fewest, Math.floor(i / 8)) || i === 23) { seed = n; fewest = 0; } }
+  board.show(); s = game(EVENTS, seed); moves = []; round();
 }
-
-function place(slot) {
-  if (done() || !(slot >= 0 && slot <= s.line.length)) return null;
-  const event = s.queue.shift(), ok = fits(s.line, event, slot), placed = { ...event, mark: ok ? 'right' : 'wrong' };
-  s.line.splice(ok ? slot : rightSlot(s.line, event), 0, placed);
-  s.results.push(ok); s.moves.push(slot); if (!ok) s.lives--;
-  s.says = placed;
-  return placed;
-}
+function round() { says = last = null; store(SEEN, [...(store(SEEN) ?? []), ...[...s.line, ...s.queue].map((e) => e.title)].slice(-300)); draw(); centre(); }
 
 function guess(slot, from) {
   const before = new Map([...$('line').querySelectorAll('.event')].map((n) => [n.dataset.title, n.getBoundingClientRect()]));
-  const hand = from ?? $('hand').querySelector('.stamp')?.getBoundingClientRect(), placed = place(slot);
-  if (!placed) return;
-  if (placed.mark === 'right') sound.right(score() - 1); else sound.wrong(); if (done()) sound.end(s.lives > 0);
-  if (s.daily) { store(KEY, { day: today, moves: s.moves }); if (done()) store(STATS, record(store(STATS), today, score(), s.lives > 0)); }
+  const hand = from ?? $('hand').querySelector('.stamp')?.getBoundingClientRect(), placed = s.place(slot);
+  if (!placed) return; moves.push(slot); says = last = placed; if (s.over()) finish();
+  if (placed.mark === 'right') sound.right(right() - 1); else sound.wrong(); if (done()) sound.end(s.lives > 0);
   draw();
   const node = [...$('line').children].find((n) => n.dataset.title === placed.title);
   const rail = $('rail'), x = node.offsetLeft + node.offsetWidth / 2 - rail.clientWidth / 2, was = rail.scrollLeft;
@@ -58,9 +48,9 @@ function guess(slot, from) {
 }
 
 function eventCard(e) {
-  const pic = stamp(e, true), li = el('li', `event ${e.mark}${e === s.says ? ' latest' : ''}`);
+  const pic = stamp(e, true), li = el('li', `event ${e.mark}${e === says ? ' latest' : ''}`);
   if (e.mark !== 'given') pic.append(el('span', 'tick', e.mark === 'right' ? '✓' : '✗'));
-  const b = button('', 'open', () => { s.says = e; draw(true); });
+  const b = button('', 'open', () => { says = e; draw(true); });
   b.append(pic, el('b', '', yearText(e)), el('span', 'title', e.title)); b.setAttribute('aria-label', `${yearText(e)}: ${e.title}${e.mark === 'wrong' ? ', placed wrongly' : ''}. Read more`);
   li.dataset.title = e.title; li.append(b);
   return li;
@@ -74,10 +64,10 @@ function gap(i) {
 
 /** The postmaster with a speech bubble */
 const speak = (mood, bubble) => el('div', 'desk', postmaster(mood), bubble);
-const mood = () => (s.says?.mark === 'right' ? 'happy' : s.says?.mark === 'wrong' ? 'oops' : 'calm');
+const mood = () => (says?.mark === 'right' ? 'happy' : says?.mark === 'wrong' ? 'oops' : 'calm');
 
 function told() { // what happened with the last stamp, or the one you tapped
-  const e = s.says; if (!e) return null;
+  const e = says; if (!e) return null;
   return el('p', `told ${e.mark}`, el('b', '', `${e.mark === 'wrong' ? 'Not quite. ' : e.mark === 'right' && s.line.length > 1 ? 'Yes. ' : ''}${yearText(e)}.`), ` ${e.fact}`);
 }
 
@@ -89,30 +79,28 @@ function draw(keep) {
   if (!done()) line.push(gap(s.line.length));
   $('line').replaceChildren(...line); if (keep) $('rail').scrollLeft = left;
 
-  if (done()) { if (!('last' in s)) s.last = s.says; return ending(); }
+  if (done()) return ending();
   const e = s.queue[0], card = el('div', 'card', stamp(e, false), el('h2', '', e.title));
   drag(card);
-  $('hand').replaceChildren(speak(mood(), told() ?? el('p', 'told', 'When did this happen? Drag it into the line, or tap a gap.')), card, el('p', 'left', s.queue.length === 1 ? 'The last one' : `${s.queue.length} to place`));
+  $('hand').replaceChildren(speak(mood(), told() ?? el('p', 'told', s.round === 1 ? 'When did this happen? Drag it into the line, or tap a gap.' : 'Next delivery! When did this happen?')), card, el('p', 'left', `Round ${s.round} · ${s.queue.length === 1 ? 'last one' : `${s.queue.length} to place`} · Score ${s.score}`));
 }
 
+let record = false;
+function finish() { record = s.score > best; if (record) { best = s.score; store(BEST, best); } board.end(s.score, moves); }
+
+/** Between rounds, and when the chances have run out */
 function ending() {
-  if (s.daily) board.end(score(), s.moves, today);
-  const right = score(), stats = store(STATS), row = el('div', 'row');
-  if (s.daily) row.append(button('Copy result', 'main', share));
-  row.append(button('Play a practice round', s.daily ? 'quiet' : 'main', () => { begin(false); scrollTo(0, 0); }));
-  const kids = [speak(!s.lives ? 'sad' : 'happy', s.says && s.says !== s.last ? told() : el('p', 'told', verdict(right, ROUND, s.lives > 0, today + s.moves.length))), el('h2', 'big', s.lives ? `${right} of ${ROUND} in the right place` : `Out of chances after ${s.results.length}`),
-    el('p', '', `${right === ROUND ? 'A perfect line. ' : ''}${s.daily ? 'A new puzzle arrives at midnight. ' : ''}Tap any stamp to read about it.`), row];
-  if (s.daily && stats) {
-    const top = Math.max(1, ...stats.scores), n = streakNow(stats, today);
-    const bars = el('div', 'bars', ...stats.scores.map((c, i) => { const b = el('i', i === right ? 'now' : ''); b.style.height = `${4 + (c / top) * 52}px`; return el('span', '', b, String(i)); }));
-    bars.setAttribute('role', 'img'); bars.setAttribute('aria-label', `Your scores so far: ${stats.scores.map((c, i) => c && `${i} right, ${c} ${c === 1 ? 'time' : 'times'}`).filter(Boolean).join('; ')}`);
-    kids.push(el('div', 'stats', el('dl', '', ...[['Played', stats.played], ['Day streak', n], ['Best streak', stats.best]].map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', String(v))))), bars));
-  }
-  $('hand').replaceChildren(...kids.filter(Boolean));
+  const n = right(), perfect = n === ROUND, go = (label, f) => button(label, 'main', () => { f(); scrollTo({ top: 0 }); });
+  const row = el('div', 'row', s.over() ? go('Play again', begin) : go('Next round', () => { s.next(); round(); })); if (s.over()) row.append(button('Copy result', 'quiet', share));
+  const more = s.over() ? `Out of chances. You got to round ${s.round}. ${record && s.score ? 'That’s your best yet.' : `Your best is ${best}.`}`
+    : `${verdict(n, ROUND, s.score)} ${s.earned() ? 'Have a chance back.' : s.lives < LIVES ? 'Perfect rounds earn a chance back from here.' : ''}`;
+  $('hand').replaceChildren(speak(s.over() && says === last ? 'sad' : says === last && says.mark === 'right' ? 'happy' : mood(), told()),
+    el('h2', 'big', s.over() ? `${s.score} in the right place` : perfect ? `Round ${s.round}: perfect!` : `Round ${s.round}: ${n} of ${ROUND}`), el('p', '', more), row, el('p', 'left', s.over() ? 'Tap any stamp to read about it.' : `Score ${s.score}${best ? ` · Best ${best}` : ''}`));
+  row.firstChild.focus({ preventScroll: true });
 }
 
 async function share(e) {
-  const b = e.currentTarget, text = `Before or After #${today}  ${score()}/${ROUND}\n${s.results.map((r) => (r ? '🟩' : '🟥')).join('')}\n${location.href.split(/[?#]/)[0]}`;
+  const b = e.currentTarget, text = `Before or After: I put ${s.score} ${s.score === 1 ? 'event' : 'events'} in order and got to round ${s.round}.\n${location.href.split(/[?#]/)[0]}`;
   try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { prompt('Copy your result:', text); }
 }
 
@@ -147,6 +135,5 @@ const label = () => { $('sound').textContent = sound.isMuted() ? 'Sound off' : '
 $('sound').addEventListener('click', () => { sound.mute(!sound.isMuted()); label(); });
 for (const e of ['pointerup', 'keydown']) addEventListener(e, sound.wake, { once: true }); // browsers only allow sound after a tap or a key
 
-const saved = store(KEY);
-begin(true, saved?.day === today && Array.isArray(saved.moves) ? saved.moves : []);
-{ const l = document.querySelector('.event'), rail = $('rail'); rail.scrollLeft = l.offsetLeft + l.offsetWidth / 2 - rail.clientWidth / 2; }
+begin();
+window.__game = { get s() { return s; }, get moves() { return moves; } };
